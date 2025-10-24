@@ -1,1 +1,235 @@
-hello world 
+<!-- ---------- index.html ---------- -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Electro Smart</title>
+  <style>
+    :root{
+      --red:#D63939; --accent:#FFD24D; --muted:#666;
+      --card-radius:12px;
+    }
+    body{font-family:Inter, system-ui, Arial, sans-serif;margin:0;background:#fff;color:#222}
+    header{background:linear-gradient(90deg,var(--red),#b72b2b);color:#fff;padding:18px 16px}
+    .container{max-width:1100px;margin:18px auto;padding:0 16px}
+    .hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+    .hero h1{margin:0;font-size:22px}
+    .banner{background:#fff;border-radius:10px;padding:10px 14px;display:inline-block;color:var(--red);font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:600px){.grid{grid-template-columns:1fr}}
+    .card{border-radius:var(--card-radius);box-shadow:0 4px 14px rgba(0,0,0,0.06);padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+    .img{height:160px;background:#f5f5f5;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .img img{max-width:100%;max-height:100%;object-fit:contain}
+    .title{font-weight:700;font-size:15px}
+    .spec{color:var(--muted);font-size:13px}
+    .price-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .price{font-weight:800;color:var(--red);font-size:18px}
+    .old{font-size:12px;color:#999;text-decoration:line-through}
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .whatsapp{background:#25D366;color:#fff}
+    .detail{background:#eee}
+    .floating{
+      position:fixed;right:16px;bottom:16px;border-radius:50%;width:56px;height:56px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,0.18);background:#25D366;color:#fff;cursor:pointer;font-weight:700;
+    }
+    .searchbar{display:flex;gap:8px;margin-top:12px}
+    input.search{flex:1;padding:10px;border-radius:8px;border:1px solid #e6e6e6}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+    .modal{background:#fff;padding:18px;border-radius:12px;max-width:520px;width:95%}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="https://i.imgur.com/3yq0HhY.png" alt="logo" style="height:48px">
+          <div>
+            <h1>Electro Smart</h1>
+            <div style="font-size:13px;opacity:.9">Toko Elektronik Terpercaya • Mega Bekasi Hypermall</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-left:auto">
+        <div class="banner">CLEARANCE SALE • Up to 80%</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="searchbar">
+      <input id="searchInput" class="search" placeholder="Cari produk: contoh 'AC', 'kulkas', 'Hisense'..." oninput="renderProducts()" />
+      <select id="catFilter" onchange="renderProducts()">
+        <option value="">Semua Kategori</option>
+      </select>
+    </div>
+
+    <div id="grid" class="grid" style="min-height:120px"></div>
+  </main>
+
+  <div class="floating" onclick="openWhatsAppContact()" title="Hubungi via WhatsApp">WA</div>
+
+  <!-- modal -->
+  <div id="modalBg" class="modal-bg" onclick="closeModal(event)">
+    <div class="modal" id="modal">
+      <!-- content diisi dinamis -->
+    </div>
+  </div>
+
+  <script>
+    let PRODUCTS = [];
+    function init() {
+      google.script.run.withSuccessHandler(data => {
+        PRODUCTS = data;
+        populateCategoryFilter();
+        renderProducts();
+      }).getProducts();
+    }
+
+    function populateCategoryFilter(){
+      const cats = Array.from(new Set(PRODUCTS.map(p=>p.category).filter(Boolean)));
+      const sel = document.getElementById('catFilter');
+      cats.forEach(c=>{
+        const o = document.createElement('option'); o.value=c; o.textContent = c; sel.appendChild(o);
+      });
+    }
+
+    function renderProducts(){
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const cat = document.getElementById('catFilter').value;
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      const filtered = PRODUCTS.filter(p=>{
+        let matchesQ = !q || (p.title+' '+(p.brand||'')+' '+(p.model||'')).toLowerCase().includes(q);
+        let matchesC = !cat || p.category === cat;
+        return matchesQ && matchesC;
+      });
+      if(filtered.length === 0){
+        grid.innerHTML = '<div style="grid-column:1/-1;padding:18px;background:#fff;border-radius:10px;color:#666">Produk tidak ditemukan.</div>';
+        return;
+      }
+      filtered.forEach(p=>{
+        const card = document.createElement('div'); card.className='card';
+        const imgWrap = document.createElement('div'); imgWrap.className='img';
+        const img = document.createElement('img'); img.src = p.image_url || 'https://via.placeholder.com/300x180?text=No+Image';
+        imgWrap.appendChild(img);
+        const title = document.createElement('div'); title.className='title'; title.textContent = p.title;
+        const spec = document.createElement('div'); spec.className='spec'; spec.textContent = p.spec || (p.brand || '') + ' ' + (p.model || '');
+        const priceRow = document.createElement('div'); priceRow.className='price-row';
+        const price = document.createElement('div'); price.className='price'; price.textContent = formatRp(p.promo_price && Number(p.promo_price)>0 ? p.promo_price : p.price);
+        const old = document.createElement('div'); old.className='old'; if(p.promo_price && Number(p.promo_price)>0 && Number(p.price)>0) old.textContent = formatRp(p.price);
+        priceRow.appendChild(price); priceRow.appendChild(old);
+
+        const btnRow = document.createElement('div'); btnRow.style.display='flex'; btnRow.style.gap='8px';
+        const btnWhats = document.createElement('button'); btnWhats.className='btn whatsapp'; btnWhats.textContent='Beli via WhatsApp';
+        btnWhats.onclick = ()=> openBuyModal(p);
+        const btnDetail = document.createElement('button'); btnDetail.className='btn detail'; btnDetail.textContent='Detail';
+        btnDetail.onclick = ()=> openDetailModal(p);
+
+        btnRow.appendChild(btnWhats); btnRow.appendChild(btnDetail);
+
+        card.appendChild(imgWrap);
+        card.appendChild(title);
+        card.appendChild(spec);
+        card.appendChild(priceRow);
+        card.appendChild(btnRow);
+
+        grid.appendChild(card);
+      });
+    }
+
+    function openDetailModal(p){
+      const modal = document.getElementById('modal');
+      modal.innerHTML = `
+        <h3 style="margin-top:0">${p.title}</h3>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="flex:1"><img src="${p.image_url || ''}" style="width:100%;height:200px;object-fit:contain;border-radius:8px" /></div>
+          <div style="flex:1">
+            <div class="spec">${p.spec || ''}</div>
+            <div style="margin-top:8px;font-weight:800;color:var(--red);font-size:18px">${formatRp(p.promo_price && Number(p.promo_price)>0 ? p.promo_price : p.price)}</div>
+            <div style="margin-top:8px">Stok: ${p.stock || 0}</div>
+            <div style="margin-top:12px"><button class="btn whatsapp" onclick="openBuyModalFromDetail('${p.id}')">Beli via WhatsApp</button></div>
+          </div>
+        </div>
+        <div style="text-align:right;margin-top:12px"><button onclick="closeModal()" class="btn detail">Tutup</button></div>
+      `;
+      showModal();
+    }
+
+    function openBuyModalFromDetail(id){
+      const p = PRODUCTS.find(x=>x.id==id);
+      openBuyModal(p);
+    }
+
+    function openBuyModal(p){
+      const modal = document.getElementById('modal');
+      modal.innerHTML = `
+        <h3 style="margin-top:0">Pesan: ${p.title}</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <img src="${p.image_url || ''}" style="width:100%;height:160px;object-fit:contain;border-radius:8px" />
+          <label>Nama</label>
+          <input id="cus_name" style="padding:8px;border-radius:8px;border:1px solid #eee" placeholder="Nama lengkap" />
+          <label>No HP (WhatsApp)</label>
+          <input id="cus_phone" style="padding:8px;border-radius:8px;border:1px solid #eee" placeholder="0812xxxxxxxx" />
+          <label>Qty</label>
+          <input id="qty" type="number" value="1" min="1" style="padding:8px;border-radius:8px;border:1px solid #eee" />
+          <label>Catatan / Alamat</label>
+          <textarea id="note" style="padding:8px;border-radius:8px;border:1px solid #eee" placeholder="Alamat pengiriman / catatan"></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn detail" onclick="closeModal()">Batal</button>
+            <button class="btn whatsapp" onclick='submitOrder(${JSON.stringify(p)})'>Kirim ke WhatsApp</button>
+          </div>
+        </div>
+      `;
+      showModal();
+    }
+
+    function submitOrder(product){
+      const order = {
+        product_id: product.id,
+        qty: document.getElementById('qty').value || 1,
+        customer_name: document.getElementById('cus_name').value || '',
+        customer_phone: document.getElementById('cus_phone').value || '',
+        note: document.getElementById('note').value || ''
+      };
+      // disable modal buttons? simple UX: change text
+      google.script.run.withSuccessHandler(res=>{
+        if(res.success){
+          // buka whatsapp
+          window.open(res.whatsapp_url, '_blank');
+          alert('Order tersimpan. Anda akan diarahkan ke WhatsApp untuk mengirim pesan.');
+          closeModal();
+          // refresh product data and UI (stok berubah)
+          google.script.run.withSuccessHandler(d=>{
+            PRODUCTS = d;
+            renderProducts();
+          }).getProducts();
+        } else {
+          alert('Gagal: ' + res.message);
+        }
+      }).createOrder(order);
+    }
+
+    function openWhatsAppContact(){
+      const phone = '62YOURNUMBERWITHOUT0OR'; // ganti
+      const url = 'https://api.whatsapp.com/send?phone=' + phone + '&text=' + encodeURIComponent('Halo Electro Smart, saya mau tanya produk...');
+      window.open(url,'_blank');
+    }
+
+    function formatRp(v){
+      if(!v) return 'Rp 0';
+      return 'Rp ' + Number(v).toLocaleString('id-ID');
+    }
+
+    function showModal(){ const bg = document.getElementById('modalBg'); bg.style.display='flex'; }
+    function closeModal(e){ if(e && e.target !== document.getElementById('modalBg')) return; document.getElementById('modalBg').style.display='none'; }
+
+    // init saat load
+    window.addEventListener('load', init);
+  </script>
+
+  <!-- google.script.run tersedia di Apps Script HTML service -->
+  <script src="https://www.gstatic.com/firebasejs/8.2.1/firebase-app.js" async></script>
+</body>
+  </html>
